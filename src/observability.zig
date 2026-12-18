@@ -26,17 +26,10 @@
 //! without leaking the (potentially sensitive) bbox coordinates.
 
 const std = @import("std");
-// 2026-05-02: hardcoded enabled=false and removed the build_options
-// import + the conditional otel import. The previous pattern surfaced
-// a Zig 0.16 module-dedup quirk when the lib was reached through
-// multiple paths in a downstream build graph (geode), producing
-// "build_options" vs "build_options0" diamonds at this file. The
-// seam is preserved as a permanent no-op for forward-compat;
-// restore the conditional once the upstream Zig dedup issue is
-// resolved.
-pub const enabled: bool = false;
-
-const otel = struct {};
+// Use the shared backend directly. Importing generated build_options
+// here gives downstream diamonds two paths to the generated source.
+const otel = @import("otel");
+pub const enabled: bool = !@hasDecl(otel, "rtree_noop");
 
 /// Opaque handle for an in-flight operation. When disabled, this is a
 /// zero-sized struct the optimizer drops entirely. The no-op fallback's

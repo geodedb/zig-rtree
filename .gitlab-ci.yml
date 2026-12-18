@@ -125,6 +125,7 @@ test-integration:
     - *install-zig
   script:
     - zig build test-integration --summary all
+    - zig build test test-integration -Dwith_otel=true --summary all
   needs:
     - build
 

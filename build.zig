@@ -228,9 +228,6 @@ fn loadDeps(
         .root_source_file = b.path("src/observability.zig"),
         .target = target,
         .optimize = optimize,
-        .imports = allocImports(b, &.{
-            .{ .name = "build_options", .module = build_options_mod },
-        }),
     });
 
     // Gated otel dependency. The `lazy = true` entry in build.zig.zon
@@ -264,6 +261,12 @@ fn loadDeps(
                 }),
             });
         }
+    } else {
+        observability_mod.addImport("otel", b.createModule(.{
+            .root_source_file = b.path("src/otel_disabled.zig"),
+            .target = target,
+            .optimize = optimize,
+        }));
     }
 
     return .{
@@ -327,6 +330,12 @@ fn addObservabilityTests(
             .{ .name = "build_options", .module = deps.build_options_mod },
         }),
     });
+    // A second downstream consumer reaches the same seam via its
+    // own dependency edge, with no generated options in the consumer.
+    const peer = createModule(b, "tests/observability_peer.zig", target, optimize, &.{
+        .{ .name = "observability", .module = deps.observability_mod },
+    });
+    disabled_tests.root_module.addImport("peer", peer);
     const run_disabled_tests = b.addRunArtifact(disabled_tests);
     test_step.dependOn(&run_disabled_tests.step);
 

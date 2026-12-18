@@ -45,3 +45,11 @@ test "client/server seams remain no-ops when otel disabled" {
     rtree.observability.endClientSpan(span, 200);
     span.end(null);
 }
+
+test "two consumers share one observability namespace" {
+    const peer = @import("peer");
+    try std.testing.expect(peer.seam == rtree.observability);
+    if (rtree.observability.enabled) {
+        try std.testing.expect(&peer.seam.global.tracer == &rtree.observability.global.tracer);
+    }
+}
